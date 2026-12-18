@@ -10,12 +10,11 @@ from ui.widgets import input_field, ghost_button
 
 
 class RegistrationReviewScreen(BaseScreen):
-    """Admin-side review screen. Requires admin authentication."""
     def __init__(self, **kw):
         super().__init__(**kw)
         outer = BoxLayout(orientation='vertical', padding=dp(12), spacing=dp(8))
         outer.add_widget(Label(text='Registration Review', font_size=dp(20),
-                               bold=True, color=c('white'),
+                               bold=True, color=c('text_dark'),
                                size_hint_y=None, height=dp(36)))
 
         self.comment_input = input_field('Review comment (optional)')
@@ -50,11 +49,18 @@ class RegistrationReviewScreen(BaseScreen):
 
     def _row(self, r):
         b = BoxLayout(orientation='vertical', size_hint_y=None,
-                      height=dp(120), padding=dp(8), spacing=dp(6))
+                      height=dp(160), padding=dp(8), spacing=dp(4))
         b.add_widget(Label(text=f"{r['full_name']}  ·  {r['sim_number']}",
-                           color=c('white'), bold=True, font_size=dp(14)))
-        b.add_widget(Label(text=f"{r['country']} · DOB {r['date_of_birth']}",
-                           color=c('grey'), font_size=dp(11)))
+                           color=c('text_dark'), bold=True, font_size=dp(14)))
+        b.add_widget(Label(
+            text=f"Barcode: {r.get('sim_barcode') or '—'}",
+            color=c('grey'), font_size=dp(11)))
+        b.add_widget(Label(
+            text=f"PUK: {r.get('puk_number') or '—'}",
+            color=c('grey'), font_size=dp(11)))
+        b.add_widget(Label(
+            text=f"{r['country']} · DOB {r['date_of_birth']}",
+            color=c('grey'), font_size=dp(11)))
         row = BoxLayout(size_hint_y=None, height=dp(36), spacing=dp(6))
         row.add_widget(Button(text='Approve', background_normal='',
                               background_color=c('success'),

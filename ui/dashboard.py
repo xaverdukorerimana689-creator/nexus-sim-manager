@@ -13,9 +13,9 @@ class DashboardScreen(BaseScreen):
         super().__init__(**kw)
         outer = BoxLayout(orientation='vertical', padding=dp(12), spacing=dp(10))
 
-        header = BoxLayout(size_hint_y=None, height=dp(50), spacing=dp(8))
-        header.add_widget(Label(text='Dashboard', font_size=dp(22),
-                                bold=True, color=c('white')))
+        header = BoxLayout(size_hint_y=None, height=dp(52), spacing=dp(8))
+        header.add_widget(Label(text='Customer Dashboard', font_size=dp(20),
+                                bold=True, color=c('text_dark')))
         header.add_widget(Button(
             text='⋮ Admin', size_hint_x=None, width=dp(100),
             background_normal='', background_color=c('blue'),
@@ -24,10 +24,10 @@ class DashboardScreen(BaseScreen):
         outer.add_widget(header)
 
         self.stats_row = GridLayout(cols=2, spacing=dp(10),
-                                     size_hint_y=None, height=dp(180))
+                                     size_hint_y=None, height=dp(190))
         outer.add_widget(self.stats_row)
 
-        outer.add_widget(title_label('Quick Actions', 16))
+        outer.add_widget(title_label('Quick Actions', 15))
         outer.add_widget(primary_button('New Registration', self._new))
         outer.add_widget(ghost_button('View Records', self._records))
         outer.add_widget(ghost_button('Review Registrations', self._review))
@@ -43,7 +43,7 @@ class DashboardScreen(BaseScreen):
         self.stats_row.clear_widgets()
         s = self.app.db.stats()
         for label, key, col in [
-            ('Total', 'total', 'blue'),
+            ('Total Clients', 'total', 'bright_blue'),
             ('Approved', 'approved', 'success'),
             ('Pending', 'pending', 'warning'),
             ('Rejected', 'rejected', 'danger'),

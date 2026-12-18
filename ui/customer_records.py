@@ -16,11 +16,11 @@ class CustomerRecordsScreen(BaseScreen):
         outer = BoxLayout(orientation='vertical', padding=dp(12), spacing=dp(8))
 
         outer.add_widget(Label(text='Customer Records', font_size=dp(20),
-                               bold=True, color=c('white'),
+                               bold=True, color=c('text_dark'),
                                size_hint_y=None, height=dp(36)))
 
         search_row = BoxLayout(size_hint_y=None, height=dp(44), spacing=dp(8))
-        self.search = input_field('Search name or SIM')
+        self.search = input_field('Search name, SIM, barcode or PUK')
         search_row.add_widget(self.search)
         search_row.add_widget(Button(text='Find', size_hint_x=None,
                                      width=dp(80), background_normal='',
@@ -32,7 +32,7 @@ class CustomerRecordsScreen(BaseScreen):
         frow = BoxLayout(size_hint_y=None, height=dp(36), spacing=dp(4))
         for st in ('ALL', 'PENDING', 'APPROVED', 'REJECTED'):
             frow.add_widget(Button(text=st, background_normal='',
-                                   background_color=c('card_bg'),
+                                   background_color=c('sky'),
                                    color=c('white'),
                                    on_press=lambda b, s=st: self._set_filter(s)))
         outer.add_widget(frow)
@@ -69,12 +69,16 @@ class CustomerRecordsScreen(BaseScreen):
 
     def _row(self, r):
         b = BoxLayout(orientation='vertical', size_hint_y=None,
-                      height=dp(92), padding=dp(8), spacing=dp(4))
+                      height=dp(140), padding=dp(8), spacing=dp(3))
         b.add_widget(Label(text=f"{r['full_name']}   ·   {r['sim_number']}",
-                           color=c('white'), font_size=dp(14), bold=True,
+                           color=c('text_dark'), font_size=dp(14), bold=True,
                            halign='left'))
-        b.add_widget(Label(text=f"{r['country']} · DOB {r['date_of_birth']}",
-                           color=c('grey'), font_size=dp(11), halign='left'))
+        b.add_widget(Label(
+            text=f"Barcode: {r.get('sim_barcode') or '—'}   ·   PUK: {r.get('puk_number') or '—'}",
+            color=c('grey'), font_size=dp(11), halign='left'))
+        b.add_widget(Label(
+            text=f"{r['country']} · DOB {r['date_of_birth']} · {r.get('gender') or '—'}",
+            color=c('grey'), font_size=dp(11), halign='left'))
         status = r.get('status') or 'PENDING'
         scol = {'PENDING': 'warning', 'APPROVED': 'success',
                 'REJECTED': 'danger'}.get(status, 'grey')
@@ -94,19 +98,27 @@ class CustomerRecordsScreen(BaseScreen):
         cust = self.app.db.get_customer(cid)
         if not cust:
             return
-        box = BoxLayout(orientation='vertical', padding=dp(10), spacing=dp(6))
-        n = input_field('Name'); n.text = cust['full_name']
-        s = input_field('SIM'); s.text = cust['sim_number']
-        d = input_field('DOB'); d.text = cust['date_of_birth']
-        co = input_field('Country'); co.text = cust['country']
-        for f in (n, s, d, co):
+        box = BoxLayout(orientation='vertical', padding=dp(10), spacing=dp(5))
+        u = input_field('Username');      u.text = cust.get('username') or ''
+        n = input_field('Full name');     n.text = cust['full_name']
+        s = input_field('Phone/SIM');     s.text = cust['sim_number']
+        bc = input_field('Barcode');      bc.text = cust.get('sim_barcode') or ''
+        puk = input_field('PUK');         puk.text = cust.get('puk_number') or ''
+        d = input_field('DOB');           d.text = cust['date_of_birth']
+        co = input_field('Country');      co.text = cust['country']
+        em = input_field('Email');        em.text = cust.get('email') or ''
+        for f in (u, n, s, bc, puk, d, co, em):
             box.add_widget(f)
-        popup = Popup(title='Edit', content=box, size_hint=(0.9, 0.6),
+        popup = Popup(title='Edit', content=box, size_hint=(0.9, 0.8),
                       title_color=c('white'))
         def save(*a):
-            self.app.db.update_customer(cid, n.text.strip(), s.text.strip(),
-                                        d.text.strip(), co.text.strip(),
-                                        actor='demo-user')
+            self.app.db.update_customer(
+                cid, n.text.strip(), s.text.strip(), d.text.strip(),
+                co.text.strip(), actor='demo-user',
+                sim_barcode=bc.text.strip(), puk_number=puk.text.strip(),
+                username=u.text.strip(), gender=cust.get('gender') or '',
+                email=em.text.strip()
+            )
             popup.dismiss()
             self._load()
         box.add_widget(primary_button('Save', save))

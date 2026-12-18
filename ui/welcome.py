@@ -10,12 +10,11 @@ class WelcomeScreen(BaseScreen):
     def __init__(self, **kw):
         super().__init__(**kw)
         root = BoxLayout(orientation='vertical', padding=dp(24), spacing=dp(14))
-
         root.add_widget(Label(text='', size_hint_y=0.08))
 
         root.add_widget(Label(
-            text='NEXUS', font_size=dp(42), bold=True,
-            color=c('white'), size_hint_y=None, height=dp(56)))
+            text='NEXUS', font_size=dp(44), bold=True,
+            color=c('blue'), size_hint_y=None, height=dp(58)))
         root.add_widget(Label(
             text='SIM Registration Manager', font_size=dp(18),
             color=c('bright_blue'), size_hint_y=None, height=dp(30)))

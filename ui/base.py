@@ -4,12 +4,12 @@ from kivy.graphics import Color, Rectangle
 
 
 class BaseScreen(Screen):
-    """Base screen with navy background + app reference shortcut."""
+    """Base screen with light-blue background."""
 
     def __init__(self, **kw):
         super().__init__(**kw)
         with self.canvas.before:
-            self._bg_color = Color(*c('navy'))
+            self._bg_color = Color(*c('off_white'))
             self._bg_rect = Rectangle(pos=self.pos, size=self.size)
         self.bind(pos=self._update, size=self._update)
 

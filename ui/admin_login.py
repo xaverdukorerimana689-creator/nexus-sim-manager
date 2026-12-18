@@ -13,7 +13,7 @@ class AdminLoginScreen(BaseScreen):
         root.add_widget(Label(text='', size_hint_y=0.1))
         root.add_widget(Label(text='Administrator Login',
                               font_size=dp(24), bold=True,
-                              color=c('white'),
+                              color=c('blue'),
                               size_hint_y=None, height=dp(44)))
         root.add_widget(Label(
             text='Authorized demonstration personnel only',

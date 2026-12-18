@@ -50,10 +50,15 @@ class DatabaseManager:
 
             CREATE TABLE IF NOT EXISTS customers (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT DEFAULT '',
                 full_name TEXT NOT NULL,
                 sim_number TEXT UNIQUE NOT NULL,
+                sim_barcode TEXT DEFAULT '',
+                puk_number TEXT DEFAULT '',
+                gender TEXT DEFAULT '',
                 date_of_birth TEXT NOT NULL,
                 country TEXT NOT NULL,
+                email TEXT DEFAULT '',
                 created_at TEXT NOT NULL
             );
 
@@ -92,6 +97,19 @@ class DatabaseManager:
             );
             """)
 
+            # Auto-migrate existing DBs that lack the new columns
+            existing = {r['name'] for r in conn.execute("PRAGMA table_info(customers)").fetchall()}
+            migrations = {
+                'username':     "ALTER TABLE customers ADD COLUMN username TEXT DEFAULT ''",
+                'sim_barcode':  "ALTER TABLE customers ADD COLUMN sim_barcode TEXT DEFAULT ''",
+                'puk_number':   "ALTER TABLE customers ADD COLUMN puk_number TEXT DEFAULT ''",
+                'gender':       "ALTER TABLE customers ADD COLUMN gender TEXT DEFAULT ''",
+                'email':        "ALTER TABLE customers ADD COLUMN email TEXT DEFAULT ''",
+            }
+            for col, sql in migrations.items():
+                if col not in existing:
+                    conn.execute(sql)
+
     def log_action(self, actor, action, details=""):
         with self.connection() as conn:
             conn.execute(
@@ -107,13 +125,19 @@ class DatabaseManager:
             ).fetchall()
             return [dict(r) for r in rows]
 
-    def add_customer_with_registration(self, full_name, sim_number, dob, country, actor):
+    def add_customer_with_registration(
+        self, full_name, sim_number, dob, country, actor,
+        sim_barcode="", puk_number="", username="", gender="", email=""
+    ):
         now = datetime.utcnow().isoformat()
         with self.connection() as conn:
             cur = conn.execute(
-                "INSERT INTO customers (full_name, sim_number, date_of_birth, country, created_at) "
-                "VALUES (?,?,?,?,?)",
-                (full_name, sim_number, dob, country, now)
+                "INSERT INTO customers "
+                "(username, full_name, sim_number, sim_barcode, puk_number, "
+                "gender, date_of_birth, country, email, created_at) "
+                "VALUES (?,?,?,?,?,?,?,?,?,?)",
+                (username, full_name, sim_number, sim_barcode, puk_number,
+                 gender, dob, country, email, now)
             )
             cid = cur.lastrowid
             conn.execute(
@@ -124,7 +148,8 @@ class DatabaseManager:
         return cid
 
     def list_customers(self, status_filter=None, search=None):
-        sql = ("SELECT c.id, c.full_name, c.sim_number, c.date_of_birth, c.country, "
+        sql = ("SELECT c.id, c.username, c.full_name, c.sim_number, c.sim_barcode, "
+               "c.puk_number, c.gender, c.date_of_birth, c.country, c.email, "
                "c.created_at AS customer_created, r.id AS reg_id, r.status, "
                "r.review_comment, r.reviewed_at, r.reviewed_by "
                "FROM customers c "
@@ -135,9 +160,10 @@ class DatabaseManager:
             conds.append("r.status = ?")
             params.append(status_filter)
         if search:
-            conds.append("(c.full_name LIKE ? OR c.sim_number LIKE ?)")
+            conds.append("(c.full_name LIKE ? OR c.sim_number LIKE ? "
+                         "OR c.sim_barcode LIKE ? OR c.puk_number LIKE ?)")
             like = f"%{search}%"
-            params.extend([like, like])
+            params.extend([like, like, like, like])
         if conds:
             sql += "WHERE " + " AND ".join(conds)
         sql += " ORDER BY c.created_at DESC"
@@ -165,12 +191,16 @@ class DatabaseManager:
             )
         self.log_action(reviewer, f"SET_{status}", f"reg_id={reg_id}")
 
-    def update_customer(self, customer_id, full_name, sim_number, dob, country, actor):
+    def update_customer(self, customer_id, full_name, sim_number, dob, country,
+                        actor, sim_barcode="", puk_number="", username="",
+                        gender="", email=""):
         with self.connection() as conn:
             conn.execute(
-                "UPDATE customers SET full_name=?, sim_number=?, date_of_birth=?, country=? "
-                "WHERE id=?",
-                (full_name, sim_number, dob, country, customer_id)
+                "UPDATE customers SET username=?, full_name=?, sim_number=?, "
+                "sim_barcode=?, puk_number=?, gender=?, date_of_birth=?, "
+                "country=?, email=? WHERE id=?",
+                (username, full_name, sim_number, sim_barcode, puk_number,
+                 gender, dob, country, email, customer_id)
             )
         self.log_action(actor, "UPDATE_CUSTOMER", f"id={customer_id}")
 
