@@ -5,13 +5,12 @@ package.domain = org.nexus.demo
 source.dir = .
 source.include_exts = py,png,jpg,kv,atlas,json,txt
 version = 1.0.0
-requirements = python3==3.11.9,kivy==2.3.0,jnius
+requirements = python3==3.13.9,kivy==2.3.1,jnius
 orientation = portrait
 fullscreen = 0
 android.api = 33
 android.minapi = 24
 android.ndk = 25b
-android.ndk_path = /home/runner/.buildozer/android/platform/android-ndk-r25b
 android.ndk_api = 24
 android.sdk = 24
 android.archs = arm64-v8a
