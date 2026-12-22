@@ -26,7 +26,7 @@ jobs:
         run: |
           pip install --upgrade pip
           pip install buildozer cython==0.29.33
-      - name: Preinstall SDK
+      - name: Preinstall SDK and fix sdkmanager path
         run: |
           export JAVA_HOME=/usr/lib/jvm/temurin-17-jdk-amd64
           export PATH=$JAVA_HOME/bin:$PATH
@@ -42,7 +42,11 @@ jobs:
           yes | cmdline-tools/latest/bin/sdkmanager "platform-tools"
           yes | cmdline-tools/latest/bin/sdkmanager "platforms;android-33"
           yes | cmdline-tools/latest/bin/sdkmanager "build-tools;33.0.2"
-          ls -la $SDK/build-tools/33.0.2/aidl
+          mkdir -p $SDK/tools/bin
+          ln -sf $SDK/cmdline-tools/latest/bin/sdkmanager $SDK/tools/bin/sdkmanager
+          chmod +x $SDK/cmdline-tools/latest/bin/sdkmanager
+          chmod +x $SDK/tools/bin/sdkmanager
+          ls -la $SDK/tools/bin/sdkmanager
       - name: Build APK
         run: |
           export JAVA_HOME=/usr/lib/jvm/temurin-17-jdk-amd64
@@ -50,7 +54,7 @@ jobs:
           export ANDROID_HOME=$HOME/.buildozer/android/platform/android-sdk
           export ANDROID_SDK_ROOT=$ANDROID_HOME
           buildozer -v android debug
-      - name: Upload
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: NEXUS-SIM-Manager-APK
