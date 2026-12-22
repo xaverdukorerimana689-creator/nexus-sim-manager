@@ -18,14 +18,13 @@ jobs:
       - name: Install deps
         run: |
           sudo apt-get update
-          sudo apt-get install -y git zip unzip autoconf libtool
-          sudo apt-get install -y pkg-config zlib1g-dev
-          sudo apt-get install -y libncurses5-dev libncursesw5-dev
-          sudo apt-get install -y cmake libffi-dev libssl-dev libtinfo5
+          sudo apt-get install -y git zip unzip autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev cmake libffi-dev libssl-dev libtinfo5
       - name: Install buildozer
         run: |
           pip install --upgrade pip
           pip install buildozer cython==0.29.33
+      - name: Clean old cache
+        run: rm -rf ~/.buildozer .buildozer bin
       - name: Preinstall SDK and fix sdkmanager path
         run: |
           export JAVA_HOME=/usr/lib/jvm/temurin-17-jdk-amd64
@@ -46,16 +45,40 @@ jobs:
           ln -sf $SDK/cmdline-tools/latest/bin/sdkmanager $SDK/tools/bin/sdkmanager
           chmod +x $SDK/cmdline-tools/latest/bin/sdkmanager
           chmod +x $SDK/tools/bin/sdkmanager
-          ls -la $SDK/tools/bin/sdkmanager
       - name: Build APK
         run: |
           export JAVA_HOME=/usr/lib/jvm/temurin-17-jdk-amd64
           export PATH=$JAVA_HOME/bin:$PATH
           export ANDROID_HOME=$HOME/.buildozer/android/platform/android-sdk
           export ANDROID_SDK_ROOT=$ANDROID_HOME
-          buildozer -v android debug
+          set -o pipefail
+          buildozer -v android debug 2>&1 | tee build_full.log
+      - name: Show Build Error
+        if: failure()
+        run: |
+          echo "========== LAST 80 LINES =========="
+          tail -n 80 build_full.log || true
+          echo "========== FIRST ERROR LINES =========="
+          grep -n -i -E "error:|traceback|no matching|failed|could not find|exception|undefined reference|fatal:" build_full.log | head -n 40 || true
+          echo "========== CONTEXT AROUND FIRST ERROR =========="
+          FIRST=$(grep -n -i -E "error:|traceback|no matching|failed|could not find|exception" build_full.log | head -n 1 | cut -d: -f1 || true)
+          if [ -n "$FIRST" ]; then
+            START=$((FIRST-10))
+            [ $START -lt 1 ] && START=1
+            END=$((FIRST+30))
+            sed -n "${START},${END}p" build_full.log
+          else
+            echo "No explicit error line found."
+          fi
       - name: Upload APK
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: NEXUS-SIM-Manager-APK
           path: bin/*.apk
+      - name: Upload full log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-full-log
+          path: build_full.log
